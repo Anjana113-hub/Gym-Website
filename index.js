@@ -10,8 +10,8 @@ config({ path: "./config.env" });
 
 app.use(
   cors({
-    origin: [process.env.FRONTEND_URL],
-    methods: ["POST"],
+    origin: process.env.FRONTEND_URL,
+    methods: ["GET", "POST", "OPTIONS"],
     credentials: true,
   })
 );
@@ -19,23 +19,26 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-router.post("/send/mail", async (req, res, next) => {
-  const { name, email, message } = req.body;
+router.post("/send/mail", async (req, res) => {
+  const name = req.body?.name;
+  const email = req.body?.email;
+  const message = req.body?.message;
+
   if (!name || !email || !message) {
-    return next(
-      res.status(400).json({
-        success: false,
-        message: "Please provide all details",
-      })
-    );
+    return res.status(400).json({
+      success: false,
+      message: "Please provide all details",
+    });
   }
+
   try {
     await sendEmail({
-      email: "cs2259.diatm@gmail.com",
+      email: "thissideanjanahere@gmail.com",
       subject: "GYM WEBSITE CONTACT",
       message,
       userEmail: email,
     });
+
     res.status(200).json({
       success: true,
       message: "Message Sent Successfully.",
@@ -43,12 +46,12 @@ router.post("/send/mail", async (req, res, next) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: " Internal Server Error",
+      message: "Internal Server Error",
     });
   }
 });
 
-app.use(router);
+app.use("/api", router);
 
 app.listen(process.env.PORT, () => {
   console.log(`Server listening at port ${process.env.PORT}`);
